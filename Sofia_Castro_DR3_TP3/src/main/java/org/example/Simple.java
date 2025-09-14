@@ -77,40 +77,42 @@ public class Simple {
         StringBuilder response = new StringBuilder();
         HttpURLConnection conn = gerarHttpConn("/simpleapi/items", "POST");
 
-        //dados:
         conn.setDoOutput(true);
         conn.setRequestProperty("Content-Type", "application/json");
 
         String json = String.format(
+                java.util.Locale.US,
                 "{\"type\":\"book\",\"isbn13\":\"%s\",\"price\":%.2f,\"numberinstock\":%d}",
                 isbn13, preco, quantidade
         );
 
-        OutputStream outStream = conn.getOutputStream();
-        byte[] bPost = json.getBytes("UTF-8");
-
-        outStream.write(bPost);
+        try (OutputStream outStream = conn.getOutputStream()) {
+            outStream.write(json.getBytes("UTF-8"));
+        }
 
         int responseCode = conn.getResponseCode();
-        System.out.println("\n''POST /simpleapi/items' : " + responseCode + "\n");
+        System.out.println("\n'POST /simpleapi/items' : " + responseCode + "\n");
 
-        if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
-            response = new StringBuilder();
-            try (BufferedReader bufferedReader = new BufferedReader(
-                    new InputStreamReader(conn.getInputStream()))) {
-                String line;
-                while ((line = bufferedReader.readLine()) != null) {
-                    response.append(line.trim());
-                }
+        try (BufferedReader bufferedReader = new BufferedReader(
+                new InputStreamReader(
+                        (responseCode >= 200 && responseCode < 300)
+                                ? conn.getInputStream()
+                                : conn.getErrorStream()
+                ))) {
+            String line;
+            while ((line = bufferedReader.readLine()) != null) {
+                response.append(line.trim());
             }
         }
+
         conn.disconnect();
         return response;
     }
 
-    public StringBuilder putPost(String isbn, double preco, int quantidade) throws IOException, URISyntaxException {
+
+    public StringBuilder putPost(int id, String isbn13, double preco, int quantidade) throws IOException, URISyntaxException {
         StringBuilder response = new StringBuilder();
-        String resource = "/simpleapi/items/" + isbn;
+        String resource = "/simpleapi/items/" + id;
         HttpURLConnection conn = gerarHttpConn(resource, "PUT");
 
         //dados:
@@ -118,10 +120,10 @@ public class Simple {
         conn.setRequestProperty("Content-Type", "application/json");
 
         String json = String.format(
+                java.util.Locale.US, //quebrei a cabeça para entender que o problema era formatação local jajaja, mas faz parte do aprendizado, gostei!
                 "{\"type\":\"book\",\"isbn13\":\"%s\",\"price\":%.2f,\"numberinstock\":%d}",
-                isbn, preco, quantidade
+                isbn13, preco, quantidade
         );
-
 
         OutputStream outStream = conn.getOutputStream();
         byte[] bPost = json.getBytes("UTF-8");
@@ -145,8 +147,9 @@ public class Simple {
         return response;
     }
 
-    public StringBuilder deletarPost(String isbn) throws IOException, URISyntaxException {
-        String resource = "/simpleapi/items/" + isbn;
+
+    public StringBuilder deletarPost(int id) throws IOException, URISyntaxException {
+        String resource = "/simpleapi/items/" + id;
 
         HttpURLConnection conn = gerarHttpConn(resource, "DELETE");
 
